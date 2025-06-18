@@ -1,5 +1,6 @@
 package me.cortex.vulkanite.acceleration;
 
+import com.mojang.blaze3d.vertex.VertexFormat;
 import me.cortex.vulkanite.compat.IVGImage;
 import me.cortex.vulkanite.lib.base.VContext;
 import me.cortex.vulkanite.lib.base.VRef;
@@ -10,9 +11,9 @@ import me.cortex.vulkanite.lib.other.VUtil;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.texture.TextureManager;
 import net.minecraft.util.Pair;
 import org.lwjgl.system.MemoryStack;
@@ -87,7 +88,7 @@ public class EntityBlasBuilder {
         return structure;
     }
 
-    List<BLASResult> buildBlas(List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> renders, VCmdBuff cmd) {
+    List<BLASResult> buildBlas(List<Pair<RenderLayer, BuiltBuffer>> renders, VCmdBuff cmd) {
         long combined_size = 0;
         TextureManager textureManager = MinecraftClient.getInstance().getTextureManager();
         for (var type : renders) {
@@ -100,10 +101,10 @@ public class EntityBlasBuilder {
 //            if (vkImage == null) {
 //                throw new IllegalStateException("Vulkan texture not created for render layer " + type.getLeft());
 //            }
-            if (!type.getRight().getParameters().format().equals(IrisVertexFormats.ENTITY)) {
+            if (!type.getRight().getDrawParameters().format().equals(IrisVertexFormats.ENTITY)) {
                 throw new IllegalStateException("Unknown vertex format used");
             }
-            combined_size += type.getRight().getVertexBuffer().remaining() + 256;//Add just some buffer so we can do alignment etc
+            combined_size += type.getRight().getBuffer().remaining() + 256;//Add just some buffer so we can do alignment etc
         }
         //Each render layer gets its own geometry entry in the blas
 
@@ -124,11 +125,11 @@ public class EntityBlasBuilder {
         List<Long> offsets = new ArrayList<>();
         for (var pair : renders) {
             offset = VUtil.alignUp(offset, 128);
-            MemoryUtil.memCopy(MemoryUtil.memAddress(pair.getRight().getVertexBuffer()), ptr + offset, pair.getRight().getVertexBuffer().remaining());
-            infos.add(new BuildInfo(pair.getRight().getParameters().format(), pair.getRight().getParameters().indexCount() / 6, geometryBuffer.get().deviceAddress() + offset));
+            MemoryUtil.memCopy(MemoryUtil.memAddress(pair.getRight().getBuffer()), ptr + offset, pair.getRight().getBuffer().remaining());
+            infos.add(new BuildInfo(pair.getRight().getDrawParameters().format(), pair.getRight().getDrawParameters().indexCount() / 6, geometryBuffer.get().deviceAddress() + offset));
             offsets.add(offset);
 
-            offset += pair.getRight().getVertexBuffer().remaining();
+            offset += pair.getRight().getBuffer().remaining();
         }
         cmd.addBufferRef(geometryBufferStaging);
         geometryBufferStaging.get().unmap();
@@ -158,7 +159,7 @@ public class EntityBlasBuilder {
 
             VkDeviceOrHostAddressConstKHR vertexData = VkDeviceOrHostAddressConstKHR.calloc(stack).deviceAddress(geometry.address);
             int vertexFormat = VK_FORMAT_R32G32B32_SFLOAT;
-            int vertexStride = geometry.format.getVertexSizeByte();
+            int vertexStride = geometry.format.getVertexSize();
 
             geometryInfos.get()
                     .sType$Default()

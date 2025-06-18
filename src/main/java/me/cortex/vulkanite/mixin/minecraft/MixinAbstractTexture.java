@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractTexture.class)
 public class MixinAbstractTexture implements IVGImage {
-    @Shadow protected int glId;
     @Unique private VRef<VGImage> vgImage;
 
     @Override
@@ -26,25 +25,5 @@ public class MixinAbstractTexture implements IVGImage {
     @Override
     public VRef<VGImage> getVGImage() {
         return vgImage == null ? null : vgImage;
-    }
-
-    @Inject(method = "getGlId", at = @At("HEAD"), cancellable = true)
-    private void redirectGetId(CallbackInfoReturnable<Integer> cir) {
-        if (vgImage != null) {
-            if (glId != -1) {
-                throw new IllegalStateException("glId != -1 while VGImage is set");
-            }
-            cir.setReturnValue(vgImage.get().glId);
-            cir.cancel();
-        }
-    }
-
-    @Inject(method = "clearGlId", at = @At("HEAD"), cancellable = true)
-    private void redirectClear(CallbackInfo ci) {
-        if (vgImage != null) {
-            vgImage = null;
-            glId = -1;
-            ci.cancel();
-        }
     }
 }

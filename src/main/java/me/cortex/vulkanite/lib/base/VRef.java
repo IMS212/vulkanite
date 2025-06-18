@@ -1,5 +1,6 @@
 package me.cortex.vulkanite.lib.base;
 
+import me.cortex.vulkanite.lib.descriptors.VDescriptorSet;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Closeable;
@@ -58,6 +59,7 @@ public class VRef<T extends VObject> implements Closeable {
             if (ref == null) {
                 throw new NullPointerException("Referenced object has been garbage collected while VRef was still active");
             }
+            if (ref instanceof VDescriptorSet v && v.freed) throw new IllegalStateException("Referenced object has been freed while VRef was still active");
             return ref;
         }
 

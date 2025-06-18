@@ -25,10 +25,10 @@ import me.cortex.vulkanite.lib.pipeline.VComputePipeline;
 import me.cortex.vulkanite.lib.shader.ShaderCompiler;
 import me.cortex.vulkanite.lib.shader.ShaderModule;
 import me.cortex.vulkanite.lib.shader.VShader;
-import me.jellysquid.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
-import me.jellysquid.mods.sodium.client.render.chunk.data.BuiltSectionMeshParts;
-import me.jellysquid.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
-import me.jellysquid.mods.sodium.client.util.NativeBuffer;
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
+import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionMeshParts;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
+import net.caffeinemc.mods.sodium.client.util.NativeBuffer;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -85,18 +85,15 @@ public class AccelerationBlasBuilder {
                                         
                         layout (local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
                                         
+                                        // blockId, normal, midUV, midBlock
                         struct InputVertex {
-                            u16vec4 position;
-                            u8vec4 color;
-                            u16vec2 blockTexture;
-                            u16vec2 lightTexture;
-                            u16vec2 midTexCoord;
-                            i8vec4 tangent;
-                            i8vec3 normal;
-                            int8_t padA__;
-                            i16vec2 blockId;
-                            i8vec3 midBlock;
-                            int8_t padB__;
+                            uvec2 position; // 8
+                            u8vec4 color; // 12
+                            u16vec2 blockTexture; // 16
+                            u16vec2 lightTexture; // 20
+                            uint blockId; // 24
+                            u8vec4 normal; // 28
+                            u16vec2 midUv; // 32
                         };
                         
                         layout(buffer_reference, std430) buffer InputVertices {
@@ -112,14 +109,31 @@ public class AccelerationBlasBuilder {
                             uint64_t inAddr;
                             uint64_t outAddr;
                         };
+                        
+                        uvec3 _deinterleave_u20x3(uvec2 data) {
+                            uvec3 hi = (uvec3(data.x) >> uvec3(0u, 10u, 20u)) & 0x3FFu;
+                            uvec3 lo = (uvec3(data.y) >> uvec3(0u, 10u, 20u)) & 0x3FFu;
+                        
+                            return (hi << 10u) | lo;
+                        }
                                         
+                                        const uint POSITION_BITS        = 20u;
+                                        const uint POSITION_MAX_COORD   = 1u << POSITION_BITS;
+                                        const uint POSITION_MAX_VALUE   = POSITION_MAX_COORD - 1u;
+                        
+                                        const uint TEXTURE_BITS         = 15u;
+                                        const uint TEXTURE_MAX_COORD    = 1u << TEXTURE_BITS;
+                                        const uint TEXTURE_MAX_VALUE    = TEXTURE_MAX_COORD - 1u;
+                        
+                                        const float VERTEX_SCALE = 32.0 / float(POSITION_MAX_COORD);
+                                        const float VERTEX_OFFSET = -8.0;
                         void main() {
                             uint32_t idx = gl_GlobalInvocationID.x;
                             uint32_t gridSize = gl_NumWorkGroups.x * gl_WorkGroupSize.x;
                             InputVertices inputs = InputVertices(inAddr);
                             OutputVertices outputs = OutputVertices(outAddr);
                             for (idx; idx < uint32_t(nVertices); idx += gridSize) {
-                                vec3 position = vec3(inputs.vertices[idx].position.xyz) * (32.0 / 65536.0) - 8.0;
+                                vec3 position = (_deinterleave_u20x3(inputs.vertices[idx].position) * VERTEX_SCALE) + VERTEX_OFFSET;
                                 outputs.vertices[idx * 3 + 0] = position.x;
                                 outputs.vertices[idx * 3 + 1] = position.y;
                                 outputs.vertices[idx * 3 + 2] = position.z;
@@ -436,7 +450,7 @@ public class AccelerationBlasBuilder {
 
             if (!buildData.isEmpty()) {
                 jobs.add(new BLASBuildJob(buildData,
-                        new JobPassThroughData(cbr.render, cbr.buildTime, geomBuffer, bufferOffsets)));
+                        new JobPassThroughData(cbr.render, cbr.submitTime, geomBuffer, bufferOffsets)));
             }
         }
 

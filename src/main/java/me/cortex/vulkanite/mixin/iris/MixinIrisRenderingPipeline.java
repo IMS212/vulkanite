@@ -20,6 +20,7 @@ import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.uniforms.CelestialUniforms;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.profiler.Profilers;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -72,12 +73,12 @@ public class MixinIrisRenderingPipeline {
             }
         }
         // Still create this, later down the line we might add Vulkan compute pipelines or mesh shading, etc.
-        pipeline = new VulkanPipeline(ctx, Vulkanite.INSTANCE.getAccelerationManager(), rtShaderPasses, set.getPackDirectives().getBufferObjects().keySet().toArray(new int[0]), getCustomTextures());
+        pipeline = new VulkanPipeline(ctx, Vulkanite.INSTANCE.getAccelerationManager(), rtShaderPasses, set.getPack().getBufferObjects().keySet().toArray(new int[0]), getCustomTextures());
     }
 
     @Inject(method = "renderShadows", at = @At("TAIL"))
     private void renderShadows(LevelRendererAccessor par1, Camera par2, CallbackInfo ci) {
-        var prof = MinecraftClient.getInstance().getProfiler();
+        var prof = Profilers.get();
         prof.push("vulkanite_render_shadows");
 
         ShaderStorageBuffer[] buffers = new ShaderStorageBuffer[0];

@@ -1,42 +1,34 @@
 package me.cortex.vulkanite.mixin.iris;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
 import me.cortex.vulkanite.client.Vulkanite;
 import me.cortex.vulkanite.compat.IVGImage;
 import me.cortex.vulkanite.lib.base.VRef;
-import me.cortex.vulkanite.mixin.minecraft.MixinAbstractTexture;
-import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.targets.backed.NativeImageBackedCustomTexture;
 import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.texture.NativeImageBackedTexture;
-import org.jetbrains.annotations.Nullable;
-import org.lwjgl.opengl.GL30;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
+import java.util.function.Supplier;
 
 import static org.lwjgl.opengl.GL11C.*;
 import static org.lwjgl.vulkan.VK10.*;
 
 @Mixin(value = NativeImageBackedTexture.class, remap = false)
 public abstract class MixinNativeImageBackedTexture extends AbstractTexture implements IVGImage {
-    @Redirect(remap = true, method = "<init>(Lnet/minecraft/client/texture/NativeImage;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/TextureUtil;prepareImage(III)V"))
-    private void redirectGen(int id, int width, int height) {
+    @Redirect(remap = true, method = "<init>(Ljava/util/function/Supplier;Lnet/minecraft/client/texture/NativeImage;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/TextureFormat;III)Lcom/mojang/blaze3d/textures/GpuTexture;"))
+    private GpuTexture redirectGen(GpuDevice instance, Supplier<String> stringSupplier, TextureFormat textureFormat, int width, int height, int mipLevel) {
         if(!((Object) this instanceof NativeImageBackedCustomTexture)) {
-            TextureUtil.prepareImage(id, width, height);
-            return;
+            return instance.createTexture(stringSupplier, textureFormat, width, height, mipLevel);
         }
 
-        if (glId != -1) {
-            glDeleteTextures(glId);
-            glId = -1;
-        }
         if (getVGImage() != null) {
             System.err.println("Vulkan image already allocated, releasing");
             setVGImage(null);
@@ -58,5 +50,6 @@ public abstract class MixinNativeImageBackedTexture extends AbstractTexture impl
         });
 
         GlStateManager._bindTexture(img.get().glId);
+        return new GlTexture(stringSupplier.get(), textureFormat, width, height, mipLevel, img.get().glId);
     }
 }

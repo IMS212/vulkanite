@@ -14,6 +14,7 @@ public class VDescriptorSet extends VObject {
     public final long set;
     private final VRef<VDescriptorPool> pool;
     private final Int2ObjectArrayMap<VRef<VObject>> refs = new Int2ObjectArrayMap<>();
+    public boolean freed;
 
     protected VDescriptorSet(VRef<VDescriptorPool> pool, long poolHandle, long set) {
         this.pool = pool;
@@ -22,6 +23,7 @@ public class VDescriptorSet extends VObject {
     }
 
     public void addRef(int binding, VRef<VObject> ref) {
+        if (freed) throw new IllegalStateException("Cannot add reference to freed descriptor set");
         var old = refs.put(binding, ref);
         if (old != null) {
             old.close();
@@ -37,11 +39,14 @@ public class VDescriptorSet extends VObject {
 
     @Override
     protected void free() {
+        freed = true;
         pool.get().freeSet(this);
         refs.values().forEach(VRef::close);
     }
 
     public void copyFrom(VContext ctx, VRef<VDescriptorSet> other, int setCapacity) {
+        if (freed) throw new IllegalStateException("Cannot add reference to freed descriptor set");
+
         for (var entry : other.get().refs.int2ObjectEntrySet()) {
             refs.put(entry.getIntKey(), entry.getValue().addRef());
         }

@@ -1,11 +1,12 @@
 package me.cortex.vulkanite.mixin.iris;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import me.cortex.vulkanite.client.Vulkanite;
 import me.cortex.vulkanite.compat.IVGBuffer;
 import me.cortex.vulkanite.lib.base.VRef;
 import me.cortex.vulkanite.lib.memory.VGBuffer;
 import net.irisshaders.iris.gl.IrisRenderSystem;
+import net.irisshaders.iris.gl.buffer.BuiltShaderStorageInfo;
 import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer;
 import net.irisshaders.iris.gl.buffer.ShaderStorageBufferHolder;
 import net.irisshaders.iris.gl.buffer.ShaderStorageInfo;
@@ -20,10 +21,10 @@ import static org.lwjgl.vulkan.VK10.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 
 @Mixin(value = ShaderStorageBufferHolder.class, remap = false)
 public class MixinShaderStorageBufferHolder {
-    @Unique private ShaderStorageInfo storageInfo;
+    @Unique private BuiltShaderStorageInfo storageInfo;
 
-    @Redirect(method = "lambda$new$0", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/gl/buffer/ShaderStorageInfo;relative()Z"))
-    private boolean alwaysReturnTrue(ShaderStorageInfo instance) {
+    @Redirect(method = "lambda$new$0", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/gl/buffer/BuiltShaderStorageInfo;relative()Z"))
+    private boolean alwaysReturnTrue(BuiltShaderStorageInfo instance) {
         this.storageInfo = instance;
         return true;
     }

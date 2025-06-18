@@ -13,8 +13,9 @@ import me.cortex.vulkanite.lib.cmd.VCmdBuff;
 import me.cortex.vulkanite.lib.descriptors.*;
 import me.cortex.vulkanite.lib.memory.VAccelerationStructure;
 import me.cortex.vulkanite.lib.memory.VBuffer;
-import me.jellysquid.mods.sodium.client.render.chunk.RenderSection;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.Pair;
 import net.minecraft.util.math.ChunkSectionPos;
@@ -37,7 +38,7 @@ public class AccelerationTLASManager {
     private final TLASSectionManager buildDataManager = new TLASSectionManager();
     private final VContext context;
     private final int queue;
-    private List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> entityData;
+    private List<Pair<RenderLayer, BuiltBuffer>> entityData;
 
     public AccelerationTLASManager(VContext context, int queue) {
         this.context = context;
@@ -68,7 +69,7 @@ public class AccelerationTLASManager {
         }
     }
 
-    public void setEntityData(List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> data) {
+    public void setEntityData(List<Pair<RenderLayer, BuiltBuffer>> data) {
         this.entityData = data;
     }
 

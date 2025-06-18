@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.6-SNAPSHOT'
+    id 'fabric-loom' version '1.10.1'
     id 'maven-publish'
 }
 
@@ -8,6 +8,7 @@ group = project.maven_group
 
 loom {
     accessWidenerPath = file("src/main/resources/vulkanite.accesswidener")
+
 }
 
 repositories {
@@ -35,11 +36,12 @@ dependencies {
     modImplementation(fabricApi.module("fabric-api-base", project.fabric_version))
     modImplementation(fabricApi.module("fabric-block-view-api-v2", project.fabric_version))
     modImplementation(fabricApi.module("fabric-rendering-fluids-v1", project.fabric_version))
+    modImplementation(fabricApi.module("fabric-renderer-api-v1", project.fabric_version))
     modImplementation("net.fabricmc.fabric-api:fabric-rendering-data-attachment-v1:0.3.38+73761d2e9a")
     modImplementation(fabricApi.module("fabric-resource-loader-v0", project.fabric_version))
 
-    modImplementation "maven.modrinth:sodium:mc1.20.6-0.5.8"
-    modImplementation "maven.modrinth:iris:1.7.0+1.20.6"
+    modImplementation "maven.modrinth:sodium:DA250htH"
+    modImplementation "maven.modrinth:iris:U6evbjd0"
 
     modRuntimeOnly 'org.anarres:jcpp:1.4.14'
     modRuntimeOnly 'io.github.douira:glsl-transformer:2.0.0-pre13'
@@ -126,7 +128,6 @@ repositories {
 }
 
 dependencies {
-    include(implementation("org.joml:joml:${jomlVersion}"))
 
     implementation platform("org.lwjgl:lwjgl-bom:$lwjglVersion")
 

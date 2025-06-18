@@ -10,12 +10,9 @@ import net.irisshaders.iris.gl.texture.PixelFormat;
 import net.irisshaders.iris.targets.RenderTarget;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import static org.lwjgl.opengl.GL11C.*;
-import static org.lwjgl.opengl.GL30C.*;
 import static org.lwjgl.vulkan.VK10.*;
 
 @Mixin(value = RenderTarget.class, remap = false)
@@ -23,26 +20,26 @@ public abstract class MixinRenderTarget implements IRenderTargetVkGetter {
     @Shadow @Final private PixelFormat format;
     @Shadow @Final private InternalTextureFormat internalFormat;
 
-    @Shadow protected abstract void setupTexture(int i, int i1, int i2, boolean b);
+    @Shadow protected abstract void setupTexture(int i, int i1, int i2, boolean b, boolean alt);
 
     @Unique private VRef<VGImage> vgMainTexture;
     @Unique private VRef<VGImage> vgAltTexture;
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;_genTextures([I)V"))
-    private void redirectGen(int[] textures) {
-
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlStateManager;_genTexture()I"))
+    private int redirectGen() {
+        return 0;
     }
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/targets/RenderTarget;setupTexture(IIIZ)V", ordinal = 0))
-    private void redirectMain(RenderTarget instance, int id, int width, int height, boolean allowsLinear) {
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/targets/RenderTarget;setupTexture(IIIZZ)V", ordinal = 0))
+    private void redirectMain(RenderTarget instance, int texture, int width, int height, boolean allowsLinear, boolean alt) {
         setupTextures(width, height, allowsLinear);
     }
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/targets/RenderTarget;setupTexture(IIIZ)V", ordinal = 1))
-    private void redirectAlt(RenderTarget instance, int id, int width, int height, boolean allowsLinear) {}
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/targets/RenderTarget;setupTexture(IIIZZ)V", ordinal = 1))
+    private void redirectAlt(RenderTarget instance, int texture, int width, int height, boolean allowsLinear, boolean alt) {}
 
-    @Redirect(method = "setupTexture", at = @At(value = "INVOKE",target = "Lnet/irisshaders/iris/targets/RenderTarget;resizeTexture(III)V"))
-    private void redirectResize(RenderTarget instance, int t, int w, int h) {}
+    @Redirect(method = "setupTexture", at = @At(value = "INVOKE",target = "Lnet/irisshaders/iris/targets/RenderTarget;resizeTexture(IIIZ)V"))
+    private void redirectResize(RenderTarget instance, int texture, int width, int height, boolean alt) {}
 
     @Overwrite
     public int getMainTexture() {
@@ -77,12 +74,12 @@ public abstract class MixinRenderTarget implements IRenderTargetVkGetter {
             cmdbuf.encodeImageTransition(new VRef<>(vgAltTexture.get()), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, VK_REMAINING_MIP_LEVELS);
         });
 
-        setupTexture(getMainTexture(), width, height, allowsLinear);
-        setupTexture(getAltTexture(), width, height, allowsLinear);
+        setupTexture(getMainTexture(), width, height, allowsLinear, false);
+        setupTexture(getAltTexture(), width, height, allowsLinear, true);
     }
 
-    @Redirect(method = "destroy", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;_deleteTextures([I)V"))
-    private void redirectResize(int[] textures) {
+    @Redirect(method = "destroy", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlStateManager;_deleteTexture(I)V"))
+    private void redirectResize(int texture) {
 //        glFinish();
         //TODO: block the gpu fully before deleting and resizing the textures
         vgMainTexture = null;

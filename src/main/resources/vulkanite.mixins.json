@@ -6,6 +6,7 @@
   "client": [
     "iris.MixinCelestialUniforms",
     "iris.MixinCommonUniforms",
+    "iris.MixinFormatAnalyzer",
     "iris.MixinGlResource",
     "iris.MixinGlTexture",
     "iris.MixinNativeImageBackedTexture",

@@ -14,6 +14,7 @@ import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
 import net.minecraft.client.texture.TextureManager;
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.render.GameRenderer;
@@ -36,7 +37,7 @@ public class EntityCapture {
     private final VertexCaptureProvider capture = new VertexCaptureProvider();
 
     //TODO: dont pass camera position of 0,0,0 in due to loss of precision
-    public List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> capture(float delta, ClientWorld world) {
+    public List<Pair<RenderLayer, BuiltBuffer>> capture(float delta, ClientWorld world) {
         LevelRendererAccessor lra = (LevelRendererAccessor) MinecraftClient.getInstance().worldRenderer;
 
         MatrixStack stack = new MatrixStack();
@@ -57,40 +58,38 @@ public class EntityCapture {
 
 
     private static class VertexCaptureProvider implements VertexConsumerProvider {
-        private final Map<RenderLayer, BufferBuilder> builderMap = new HashMap<>();
+        private final Map<RenderLayer, BufferAllocator> storageMap = new HashMap<>();
+        private final Map<RenderLayer, List<BufferBuilder>> builderMap = new HashMap<>();
 
         @Override
         public VertexConsumer getBuffer(RenderLayer layer) {
-            return builderMap.compute(layer, (layer1, builder)-> {
-                if (builder == null) {
-                    builder = new BufferBuilder(420);
-                }
-                if (!builder.isBuilding()) {
-                    builder.reset();
-                    builder.begin(layer1.getDrawMode(), layer1.getVertexFormat());
-                }
-                return builder;
+            BufferAllocator allocator = storageMap.computeIfAbsent(layer, (builder)-> {
+                return new BufferAllocator(420);
             });
+
+            BufferBuilder builder = new BufferBuilder(allocator, layer.getDrawMode(), layer.getVertexFormat());
+            builderMap.computeIfAbsent(layer, (k) -> new ArrayList<>()).add(builder);
+            return builder;
         }
 
-        public List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> end() {
-            List<Pair<RenderLayer, BufferBuilder.BuiltBuffer>> buffers = new ArrayList<>();
-            builderMap.forEach((layer,buffer)->{
-                if (buffer.isBuilding()) {
-                    var builtBuffer = buffer.end();
-                    if (builtBuffer.getParameters().getBufferSize() == 0) {
+        public List<Pair<RenderLayer, BuiltBuffer>> end() {
+            List<Pair<RenderLayer, BuiltBuffer>> buffers = new ArrayList<>();
+            builderMap.forEach((layer,allocator)->{
+                for (BufferBuilder buffer : allocator) {
+                    var builtBuffer = buffer.endNullable();
+                    if (builtBuffer == null) {
                         return;//Dont add empty buffers
                     }
                     //TODO: Doesnt support terrian vertex format yet, requires a second blas so that the instance offset can be the same
                     // as terrain instance offset
-                    if (builtBuffer.getParameters().format().equals(IrisVertexFormats.TERRAIN)) {
+                    if (builtBuffer.getDrawParameters().format().equals(IrisVertexFormats.TERRAIN)) {
                         System.out.println("Skipping block entities (TERRAIN format)");
                         return;
                     }
 
                     // TODO: Support anything other than ENTITY
-                    if (!builtBuffer.getParameters().format().equals(IrisVertexFormats.ENTITY)) {
-                        System.out.println("Skipping non-Entity format: " + builtBuffer.getParameters().format().toString());
+                    if (!builtBuffer.getDrawParameters().format().equals(IrisVertexFormats.ENTITY)) {
+                        System.out.println("Skipping non-Entity format: " + builtBuffer.getDrawParameters().format().toString());
                         return;
                     }
 

@@ -26,7 +26,7 @@ import static org.lwjgl.vulkan.VK10.*;
 public abstract class MixinGlTexture extends MixinGlResource implements IVGImage {
     @Unique private VRef<VGImage> sharedImage;
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;_genTexture()I"))
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlStateManager;_genTexture()I"))
     private static int redirectGen() {
         return -1;
     }
@@ -69,7 +69,7 @@ public abstract class MixinGlTexture extends MixinGlResource implements IVGImage
     private void redirectUpload(TextureType instance, int glId, int width, int height, int depth, int internalFormat, int format, int pixelType, ByteBuffer data) {
         int target = instance.getGlType();
 
-        RenderSystem.assertOnRenderThreadOrInit();
+        RenderSystem.assertOnRenderThread();
         IrisRenderSystem.bindTextureForSetup(target, glId);
 
         switch (instance) {

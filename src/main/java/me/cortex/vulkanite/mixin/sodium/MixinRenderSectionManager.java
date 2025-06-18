@@ -4,10 +4,11 @@ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceLinkedOpenHashMap;
 import me.cortex.vulkanite.compat.IAccelerationBuildResult;
 import me.cortex.vulkanite.client.Vulkanite;
-import me.jellysquid.mods.sodium.client.render.chunk.RenderSection;
-import me.jellysquid.mods.sodium.client.render.chunk.RenderSectionManager;
-import me.jellysquid.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
-import me.jellysquid.mods.sodium.client.util.NativeBuffer;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.BuilderTaskOutput;
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
+import net.caffeinemc.mods.sodium.client.util.NativeBuffer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 
@@ -30,24 +32,26 @@ public abstract class MixinRenderSectionManager {
         Vulkanite.INSTANCE.destroy();
     }
 
-    @Redirect(method = "destroy", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;delete()V"))
-    private void destroyAccelerationData(ChunkBuildOutput instance) {
+    @Redirect(method = "destroy", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/BuilderTaskOutput;destroy()V"))
+    private void destroyAccelerationData(BuilderTaskOutput instance) {
         var data = ((IAccelerationBuildResult)instance).getAccelerationGeometryData();
-        instance.delete();
+        instance.destroy();
         //TODO: need to ingest and cleanup all the blas builds and tlas updates
     }
 
     @Inject(method = "processChunkBuildResults", at = @At("HEAD"))
-    private void processResults(ArrayList<ChunkBuildOutput> results, CallbackInfo ci) {
+    private void processResults(ArrayList<BuilderTaskOutput> results, CallbackInfoReturnable<Boolean> cir) {
         Reference2ReferenceLinkedOpenHashMap<RenderSection, ChunkBuildOutput> map = new Reference2ReferenceLinkedOpenHashMap<>();
-        for(ChunkBuildOutput output : results) {
-            if (((IAccelerationBuildResult)output).getAccelerationGeometryData() == null)
-                continue;
-            if (!output.render.isDisposed() && output.render.getLastBuiltFrame() <= output.buildTime) {
-                RenderSection render = output.render;
-                ChunkBuildOutput previous = map.get(render);
-                if (previous == null || previous.buildTime < output.buildTime) {
-                    var prev = map.put(render, output);
+        for(BuilderTaskOutput o : results) {
+            if (o instanceof ChunkBuildOutput output) {
+                if (((IAccelerationBuildResult)output).getAccelerationGeometryData() == null)
+                    continue;
+                if (!output.render.isDisposed() && output.render.getLastSubmittedFrame() <= output.submitTime) {
+                    RenderSection render = output.render;
+                    ChunkBuildOutput previous = map.get(render);
+                    if (previous == null || previous.submitTime < output.submitTime) {
+                        var prev = map.put(render, output);
+                    }
                 }
             }
         }
