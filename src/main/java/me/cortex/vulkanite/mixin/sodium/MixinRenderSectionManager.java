@@ -34,7 +34,7 @@ public abstract class MixinRenderSectionManager {
 
     @Redirect(method = "destroy", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/BuilderTaskOutput;destroy()V"))
     private void destroyAccelerationData(BuilderTaskOutput instance) {
-        var data = ((IAccelerationBuildResult)instance).getAccelerationGeometryData();
+        //var data = ((IAccelerationBuildResult)instance).getAccelerationGeometryData();
         instance.destroy();
         //TODO: need to ingest and cleanup all the blas builds and tlas updates
     }

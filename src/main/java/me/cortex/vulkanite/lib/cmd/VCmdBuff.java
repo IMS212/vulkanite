@@ -122,9 +122,9 @@ public class VCmdBuff extends VObject {
     }
 
     public void bindDSet(List<VRef<VDescriptorSet>> sets) {
-        long[] vkSets = sets.stream().mapToLong(s -> s.get().set).toArray();
+        long[] vkSets = sets.stream().filter(Objects::nonNull).mapToLong(s -> s.get().set).toArray();
         vkCmdBindDescriptorSets(buffer, currentPipelineBindPoint, currentPipelineLayout, 0, vkSets, null);
-        refs.addAll(sets.stream().map(s -> new VRef<VObject>(s.get())).toList());
+        refs.addAll(sets.stream().filter(Objects::nonNull).map(s -> new VRef<VObject>(s.get())).toList());
     }
 
     public void pushConstants(int offset, int size, long dataPtr) {

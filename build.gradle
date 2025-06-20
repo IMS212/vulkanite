@@ -8,7 +8,11 @@ group = project.maven_group
 
 loom {
     accessWidenerPath = file("src/main/resources/vulkanite.accesswidener")
-
+    runs {
+        runClient {
+            environmentVariable("LD_PRELOAD", "/opt/nsight-graphics/NVIDIA-Nsight-Graphics-2025.3/target/linux-desktop-nomad-x64/libNvda.Graphics.Interception.so")
+        }
+    }
 }
 
 repositories {

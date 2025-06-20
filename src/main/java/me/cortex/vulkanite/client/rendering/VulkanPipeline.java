@@ -412,7 +412,7 @@ public class VulkanPipeline {
                 }
                 cmd.bindDSet(sets);
                 cmd.traceRays(outImgs.get(0).get().width, outImgs.get(0).get().height, 1);
-                sets.forEach(VRef::close);
+                sets.stream().filter(Objects::nonNull).forEach(VRef::close);
 
                 // Barrier on the output images
                 for (var img : outImgs) {

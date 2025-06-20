@@ -78,7 +78,7 @@ public class EntityCapture {
                 for (BufferBuilder buffer : allocator) {
                     var builtBuffer = buffer.endNullable();
                     if (builtBuffer == null) {
-                        return;//Dont add empty buffers
+                        continue;//Dont add empty buffers
                     }
                     //TODO: Doesnt support terrian vertex format yet, requires a second blas so that the instance offset can be the same
                     // as terrain instance offset
@@ -107,7 +107,9 @@ public class EntityCapture {
 
                     buffers.add(new Pair<>(layer, builtBuffer));
                 }
+                allocator.clear();
             });
+            builderMap.clear();
             return buffers;
         }
     }

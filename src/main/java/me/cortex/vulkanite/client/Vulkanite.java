@@ -180,7 +180,10 @@ public class Vulkanite {
                                 .sType$Default(),
 
                         stack-> VkPhysicalDeviceVulkan12Features.calloc(stack)
-                                .sType$Default()
+                                .sType$Default(),
+
+                                    stack-> VkPhysicalDeviceDescriptorIndexingFeaturesEXT.calloc(stack)
+                                            .sType$Default()
                 ), List.of(
                         features-> {},
                         features -> {},
@@ -192,6 +195,13 @@ public class Vulkanite {
                             var vulkan12Features = (VkPhysicalDeviceVulkan12Features) features;
                             vulkan12Features.bufferDeviceAddressMultiDevice(false);
 //                            vulkan12Features.bufferDeviceAddressCaptureReplay(false);
+                        },
+                        features -> {
+                            var vulkan13Features = (VkPhysicalDeviceDescriptorIndexingFeaturesEXT) features;
+                            vulkan13Features.runtimeDescriptorArray(true);
+                            vulkan13Features.descriptorBindingPartiallyBound(true);
+                            vulkan13Features.descriptorBindingVariableDescriptorCount(true);
+                            vulkan13Features.shaderSampledImageArrayNonUniformIndexing(true);
                         }
                 ));
 

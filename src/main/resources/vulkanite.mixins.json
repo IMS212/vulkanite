@@ -17,6 +17,7 @@
     "iris.MixinRenderTarget",
     "iris.MixinShaderPackSourceNames",
     "iris.MixinStandardMacros",
+    "iris.MixinVertexFormat",
     "minecraft.MixinAbstractTexture",
     "minecraft.MixinMinecraftClient",
     "minecraft.MixinResourceTexture",
