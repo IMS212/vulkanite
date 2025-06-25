@@ -58,6 +58,16 @@ public class DescriptorUpdateBuilder {
         this.refSet = refSet;
     }
 
+    public DescriptorUpdateBuilder(VContext ctx, ShaderReflection.Set refSet, int maxUpdates, final VRef<VImageView> placeholderImageView) {
+        this(ctx, maxUpdates, placeholderImageView);
+        this.refSet = refSet;
+    }
+
+    public DescriptorUpdateBuilder(VContext ctx, ShaderReflection.Set refSet, int maxUpdates) {
+        this(ctx, maxUpdates);
+        this.refSet = refSet;
+    }
+
     private long viewOrPlaceholder(VRef<VImageView> v) {
         if (v == null && placeholderImageView == null) return 0;
         return v == null ? placeholderImageView.get().view : v.get().view;
@@ -188,6 +198,9 @@ public class DescriptorUpdateBuilder {
     }
 
     public DescriptorUpdateBuilder imageStore(int binding, int dstArrayElement, final List<VRef<VImageView>> views) {
+        if (views.isEmpty()) {
+            return this;
+        }
         if (refSet != null && refSet.getBindingAt(binding) == null) {
             return this;
         }
@@ -214,6 +227,9 @@ public class DescriptorUpdateBuilder {
     }
 
     public DescriptorUpdateBuilder imageStore(int binding, int layout, final VRef<VImageView> view) {
+        if (view == null) {
+            return this;
+        }
         if (refSet != null && refSet.getBindingAt(binding) == null) {
             return this;
         }
@@ -236,6 +252,9 @@ public class DescriptorUpdateBuilder {
     }
 
     public DescriptorUpdateBuilder imageSampler(int binding, int layout, final VRef<VImageView> view, VRef<VSampler> sampler) {
+        if (view == null) {
+            return this;
+        }
         if (refSet != null && refSet.getBindingAt(binding) == null) {
             return this;
         }
@@ -251,6 +270,33 @@ public class DescriptorUpdateBuilder {
                         .imageLayout(layout)
                         .imageView(viewOrPlaceholder(view))
                         .sampler(sampler.get().sampler));
+        return this;
+    }
+
+    public DescriptorUpdateBuilder imageSampler(int binding, int layout, int dstArrayElement, final List<VRef<VImageView>> view, VRef<VSampler> sampler) {
+        if (view.isEmpty()) {
+            return this;
+        }
+        if (refSet != null && refSet.getBindingAt(binding) == null) {
+            return this;
+        }
+        var bufInfo = VkDescriptorImageInfo.calloc(view.size());
+        for (int i = 0; i < view.size(); i++) {
+            setRef.get().addRef(binding + dstArrayElement + i, view.get(i).addRefGeneric());
+            bufInfo.get(i)
+                    .imageView(view.get(i).get().view)
+                    .imageLayout(layout)
+                    .sampler(sampler.get().sampler);
+        }
+        updates.get()
+                .sType$Default()
+                .dstBinding(binding)
+                .dstSet(set)
+                .dstArrayElement(dstArrayElement)
+                .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                .descriptorCount(view.size())
+                .pImageInfo(bufInfo);
+        bulkImageInfos.add(bufInfo);
         return this;
     }
 

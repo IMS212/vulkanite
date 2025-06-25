@@ -21,7 +21,6 @@ public abstract class MixinVertexFormat {
 
     @Redirect(method = "<clinit>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexFormatElement;register(IILcom/mojang/blaze3d/vertex/VertexFormatElement$Type;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage;I)Lcom/mojang/blaze3d/vertex/VertexFormatElement;"))
     private static VertexFormatElement iris$a(int id, int index, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
-        if (usage == VertexFormatElement.Usage.UV && count == 3) count = 4;
         return VertexFormatElement.register(id, index, type, usage, count);
     }
 

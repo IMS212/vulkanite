@@ -36,6 +36,8 @@ import static org.lwjgl.vulkan.KHRRayTracingPipeline.VK_KHR_RAY_TRACING_PIPELINE
 import static org.lwjgl.vulkan.KHRShaderDrawParameters.VK_KHR_SHADER_DRAW_PARAMETERS_EXTENSION_NAME;
 import static org.lwjgl.vulkan.KHRSpirv14.VK_KHR_SPIRV_1_4_EXTENSION_NAME;
 import static org.lwjgl.vulkan.VK10.vkDeviceWaitIdle;
+import static org.lwjgl.vulkan.VK12.VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+import static org.lwjgl.vulkan.VK12.VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
 
 public class Vulkanite {
     public static final boolean IS_WINDOWS = Util.getOperatingSystem() == Util.OperatingSystem.WINDOWS;
@@ -87,7 +89,12 @@ public class Vulkanite {
         var key = layout.get();
         synchronized (descriptorPools) {
             if (!descriptorPools.containsKey(key)) {
-                descriptorPools.put(key, VDescriptorPool.create(ctx, layout, 0));
+                // If layout was created with update-after-bind flag, enable pool update-after-bind bit
+                int poolFlags = 0;
+                if ((key.flags & VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT) != 0) {
+                    poolFlags |= VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+                }
+                descriptorPools.put(key, VDescriptorPool.create(ctx, layout, poolFlags));
             }
             return descriptorPools.get(key).addRef();
         }
@@ -180,10 +187,7 @@ public class Vulkanite {
                                 .sType$Default(),
 
                         stack-> VkPhysicalDeviceVulkan12Features.calloc(stack)
-                                .sType$Default(),
-
-                                    stack-> VkPhysicalDeviceDescriptorIndexingFeaturesEXT.calloc(stack)
-                                            .sType$Default()
+                                .sType$Default()
                 ), List.of(
                         features-> {},
                         features -> {},
@@ -194,14 +198,11 @@ public class Vulkanite {
                         features -> {
                             var vulkan12Features = (VkPhysicalDeviceVulkan12Features) features;
                             vulkan12Features.bufferDeviceAddressMultiDevice(false);
+                            vulkan12Features.runtimeDescriptorArray(true);
+                            vulkan12Features.descriptorBindingPartiallyBound(true);
+                            vulkan12Features.descriptorBindingVariableDescriptorCount(true);
+                            vulkan12Features.shaderSampledImageArrayNonUniformIndexing(true);
 //                            vulkan12Features.bufferDeviceAddressCaptureReplay(false);
-                        },
-                        features -> {
-                            var vulkan13Features = (VkPhysicalDeviceDescriptorIndexingFeaturesEXT) features;
-                            vulkan13Features.runtimeDescriptorArray(true);
-                            vulkan13Features.descriptorBindingPartiallyBound(true);
-                            vulkan13Features.descriptorBindingVariableDescriptorCount(true);
-                            vulkan13Features.shaderSampledImageArrayNonUniformIndexing(true);
                         }
                 ));
 

@@ -20,15 +20,17 @@ public final class VDescriptorSetLayout extends VObject implements Pointer {
     private final VContext ctx;
     public final long layout;
     public final int[] types;
+    public final int flags;
 
-    private VDescriptorSetLayout(VContext ctx, long layout, int[] types) {
+    private VDescriptorSetLayout(VContext ctx, long layout, int[] types, int flags) {
         this.ctx = ctx;
         this.layout = layout;
         this.types = types;
+        this.flags = flags;
     }
 
-    public static VRef<VDescriptorSetLayout> create(VContext ctx, long layout, int[] types) {
-        return new VRef<>(new VDescriptorSetLayout(ctx, layout, types));
+    public static VRef<VDescriptorSetLayout> create(VContext ctx, long layout, int[] types, int flags) {
+        return new VRef<>(new VDescriptorSetLayout(ctx, layout, types, flags));
     }
 
     @Override

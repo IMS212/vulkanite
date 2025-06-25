@@ -15,5 +15,10 @@
   ],
   "depends": {
     "fabricloader": ">=0.14.21"
+  },
+  "custom": {
+    "sodium:options": {
+      "mixin.features.render.entity": false
+    }
   }
 }

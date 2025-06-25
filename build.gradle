@@ -45,7 +45,7 @@ dependencies {
     modImplementation(fabricApi.module("fabric-resource-loader-v0", project.fabric_version))
 
     modImplementation "maven.modrinth:sodium:DA250htH"
-    modImplementation "maven.modrinth:iris:U6evbjd0"
+    modImplementation(files("iris.jar"))
 
     modRuntimeOnly 'org.anarres:jcpp:1.4.14'
     modRuntimeOnly 'io.github.douira:glsl-transformer:2.0.0-pre13'

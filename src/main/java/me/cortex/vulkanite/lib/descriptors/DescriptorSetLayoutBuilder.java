@@ -20,9 +20,13 @@ public class DescriptorSetLayoutBuilder {
     private HashMap<Integer, Integer> bindingFlagsMap = new HashMap<>();
     private VkDescriptorSetLayoutBinding.Buffer bindings = VkDescriptorSetLayoutBinding.calloc(0);
     public DescriptorSetLayoutBuilder binding(int binding, int type, int count, int stages) {
-        bindings = VkDescriptorSetLayoutBinding.create(MemoryUtil.nmemRealloc(bindings.address(), (bindings.capacity() + 1L) * VkDescriptorSetLayoutBinding.SIZEOF), bindings.capacity() + 1);
+        // Vulkan requires descriptorCount > 0; clamp zero or negative counts to 1
+        int actualCount = count <= 0 ? 1 : count;
+        bindings = VkDescriptorSetLayoutBinding.create(
+            MemoryUtil.nmemRealloc(bindings.address(), (bindings.capacity() + 1L) * VkDescriptorSetLayoutBinding.SIZEOF),
+            bindings.capacity() + 1);
         var struct = bindings.get(bindings.capacity()-1);
-        struct.set(binding, type, count, stages, null);
+        struct.set(binding, type, actualCount, stages, null);
         types.add(type);
         return this;
     }
@@ -67,7 +71,8 @@ public class DescriptorSetLayoutBuilder {
 
             LongBuffer pBuffer = stack.mallocLong(1);
             _CHECK_(vkCreateDescriptorSetLayout(ctx.device, info, null, pBuffer));
-            return VDescriptorSetLayout.create(ctx, pBuffer.get(0), types.toIntArray());
+            // Pass flags to layout for update-after-bind support
+            return VDescriptorSetLayout.create(ctx, pBuffer.get(0), types.toIntArray(), flags);
         }
     }
 }
