@@ -29,7 +29,6 @@ import me.cortex.vulkanite.lib.pipeline.VRaytracePipeline;
 import me.cortex.vulkanite.lib.shader.reflection.ShaderReflection;
 import me.cortex.vulkanite.mixin.iris.MixinCelestialUniforms;
 import me.cortex.vulkanite.mixin.iris.MixinCommonUniforms;
-import net.irisshaders.batchedentityrendering.impl.FullyBufferedMultiBufferSource;
 import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer;
 import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
@@ -271,10 +270,7 @@ public class VulkanPipeline {
         var prof = Profilers.get();
 
         if (GLFW.glfwGetKey(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_BACKSLASH) == GLFW.GLFW_PRESS) {
-            for (int i = 0; i < FullyBufferedMultiBufferSource.textureIdList.size(); i++) {
-                System.out.println(FullyBufferedMultiBufferSource.textureIdList.get(i).getGlTexture().getLabel() + " is " + i);
 
-            }
         }
         for (int i = 0; i < 15; i++) {
             if (VUtil._REPORT_GL_ERROR_()) {
@@ -440,18 +436,19 @@ public class VulkanPipeline {
 
                         sets.set(setIdx, ssboSet);
                     } else if (setIdx == record.textureSet) {
-                        int variableCount = Math.max(1, FullyBufferedMultiBufferSource.textureIdList.size());
+                        //int variableCount = Math.max(1, FullyBufferedMultiBufferSource.textureIdList.size());
                         // Use the layout from the pipeline reflection, not our custom one
-                        var textureSet = Vulkanite.INSTANCE.getPoolByLayout(layouts.get(setIdx)).get().allocateSet(variableCount);
+                        // TODO: This is bullshit and doesn't work
+                        var textureSet = Vulkanite.INSTANCE.getPoolByLayout(layouts.get(setIdx)).get().allocateSet(0);
 
                         var updater = new DescriptorUpdateBuilder(ctx, pipeline.get().reflection.getSet(setIdx), 128)
                                 .set(textureSet);
                         int idx = 0;
                         List<VRef<VImageView>> views = new ArrayList<>();
-                        for (AbstractTexture texture : FullyBufferedMultiBufferSource.textureIdList) {
+                       /* for (AbstractTexture texture : FullyBufferedMultiBufferSource.textureIdList) {
                             views.add(getView(texture).getView());
                             idx++;
-                        }
+                        }*/
 
                         if (views.isEmpty() && placeholderSpecularView != null) {
                             views.add(placeholderSpecularView);

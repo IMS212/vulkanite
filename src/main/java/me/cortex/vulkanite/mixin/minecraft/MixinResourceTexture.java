@@ -25,8 +25,8 @@ import static org.lwjgl.vulkan.VK10.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 
 @Mixin(ReloadableTexture.class)
 public abstract class MixinResourceTexture extends AbstractTexture implements IVGImage {
-    @Redirect(method = "load", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/TextureFormat;III)Lcom/mojang/blaze3d/textures/GpuTexture;"))
-    private GpuTexture redirect(GpuDevice instance, Supplier<String> stringSupplier, TextureFormat textureFormat, int width, int height, int maxLevel) {
+    @Redirect(method = "load", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;ILcom/mojang/blaze3d/textures/TextureFormat;IIII)Lcom/mojang/blaze3d/textures/GpuTexture;"))
+    private GpuTexture redirect(GpuDevice instance, Supplier<String> stringSupplier, int usage, TextureFormat textureFormat, int width, int height, int depth, int maxLevel) {
         GlStateManager._bindTexture(0);
         RenderSystem.assertOnRenderThread();
         if (getVGImage() != null) {
@@ -54,6 +54,6 @@ public abstract class MixinResourceTexture extends AbstractTexture implements IV
             GlStateManager._texParameter(3553, 33083, maxLevel);
             GL46C.glTexParameterf(3553, 34049, 0.0F);
         }
-        return new GlTexture(stringSupplier.get(), textureFormat, width, height, maxLevel, img.get().glId);
+        return new GlTexture(usage, stringSupplier.get(), textureFormat, width, height, depth, maxLevel, img.get().glId);
     }
 }

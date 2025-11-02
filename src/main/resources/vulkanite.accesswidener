@@ -9,4 +9,5 @@ accessible field net/minecraft/client/render/RenderLayer$MultiPhase phases Lnet/
 accessible field net/minecraft/client/render/RenderLayer$MultiPhaseParameters texture Lnet/minecraft/client/render/RenderPhase$TextureBase;
 
 accessible method net/minecraft/client/render/RenderPhase$TextureBase getId ()Ljava/util/Optional;
-accessible method net/minecraft/client/texture/GlTexture <init> (Ljava/lang/String;Lcom/mojang/blaze3d/textures/TextureFormat;IIII)V
+accessible class net/minecraft/client/texture/GlTexture
+accessible method net/minecraft/client/texture/GlTexture <init> (ILjava/lang/String;Lcom/mojang/blaze3d/textures/TextureFormat;IIIII)V

@@ -23,8 +23,8 @@ import static org.lwjgl.vulkan.VK10.*;
 
 @Mixin(SpriteAtlasTexture.class)
 public abstract class MixinSpriteAtlasTexture extends AbstractTexture implements IVGImage  {
-    @Redirect(method = "upload", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/TextureFormat;III)Lcom/mojang/blaze3d/textures/GpuTexture;"))
-    private GpuTexture redirect(GpuDevice instance, Supplier<String> stringSupplier, TextureFormat textureFormat, int width, int height, int maxLevel) {
+    @Redirect(method = "createTexture", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;ILcom/mojang/blaze3d/textures/TextureFormat;IIII)Lcom/mojang/blaze3d/textures/GpuTexture;"))
+    private GpuTexture redirect(GpuDevice instance, Supplier<String> stringSupplier, int usage, TextureFormat textureFormat, int width, int height, int depth, int maxLevel) {
         if (getVGImage() != null) {
             System.err.println("Vulkan image already allocated, releasing");
             setVGImage(null);
@@ -53,6 +53,6 @@ public abstract class MixinSpriteAtlasTexture extends AbstractTexture implements
             GlStateManager._texParameter(3553, 33083, maxLevel);
             GL46C.glTexParameterf(3553, 34049, 0.0F);
         }
-        return new GlTexture(stringSupplier.get(), textureFormat, width, height, maxLevel, img.get().glId);
+        return new GlTexture(usage, stringSupplier.get(), textureFormat, width, height, depth, maxLevel, img.get().glId);
     }
 }

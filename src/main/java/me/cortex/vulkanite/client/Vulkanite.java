@@ -10,6 +10,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
 import net.minecraft.util.Util;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.system.Configuration;
 import org.lwjgl.vulkan.*;
 
 import java.util.ArrayList;

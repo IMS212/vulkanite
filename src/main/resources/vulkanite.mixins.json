@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "me.cortex.vulkanite.mixin",
+  "plugin": "me.cortex.vulkanite.mixin.CustomMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "client": [
     "iris.MixinCelestialUniforms",

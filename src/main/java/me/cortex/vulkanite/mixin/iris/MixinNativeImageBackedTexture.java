@@ -23,10 +23,10 @@ import static org.lwjgl.vulkan.VK10.*;
 
 @Mixin(value = NativeImageBackedTexture.class, remap = false)
 public abstract class MixinNativeImageBackedTexture extends AbstractTexture implements IVGImage {
-    @Redirect(remap = true, method = "<init>(Ljava/util/function/Supplier;Lnet/minecraft/client/texture/NativeImage;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/TextureFormat;III)Lcom/mojang/blaze3d/textures/GpuTexture;"))
-    private GpuTexture redirectGen(GpuDevice instance, Supplier<String> stringSupplier, TextureFormat textureFormat, int width, int height, int mipLevel) {
+    @Redirect(remap = true, method = "createTexture(Ljava/util/function/Supplier;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuDevice;createTexture(Ljava/util/function/Supplier;ILcom/mojang/blaze3d/textures/TextureFormat;IIII)Lcom/mojang/blaze3d/textures/GpuTexture;"))
+    private GpuTexture redirectGen(GpuDevice instance, Supplier<String> stringSupplier, int usage, TextureFormat textureFormat, int width, int height, int depth, int mipLevel) {
         if(!((Object) this instanceof NativeImageBackedCustomTexture)) {
-            return instance.createTexture(stringSupplier, textureFormat, width, height, mipLevel);
+            return instance.createTexture(stringSupplier, usage, textureFormat, width, height, depth, mipLevel);
         }
 
         if (getVGImage() != null) {
@@ -50,6 +50,6 @@ public abstract class MixinNativeImageBackedTexture extends AbstractTexture impl
         });
 
         GlStateManager._bindTexture(img.get().glId);
-        return new GlTexture(stringSupplier.get(), textureFormat, width, height, mipLevel, img.get().glId);
+        return new GlTexture(usage, stringSupplier.get(), textureFormat, width, height, depth, mipLevel, img.get().glId);
     }
 }

@@ -20,6 +20,7 @@ import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.uniforms.CelestialUniforms;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.util.profiler.Profilers;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -77,7 +78,7 @@ public class MixinIrisRenderingPipeline {
     }
 
     @Inject(method = "renderShadows", at = @At("TAIL"))
-    private void renderShadows(LevelRendererAccessor par1, Camera par2, CallbackInfo ci) {
+    private void renderShadows(LevelRendererAccessor worldRenderer, Camera playerCamera, CameraRenderState renderState, CallbackInfo ci) {
         var prof = Profilers.get();
         prof.push("vulkanite_render_shadows");
 
@@ -94,7 +95,7 @@ public class MixinIrisRenderingPipeline {
 
         MixinCelestialUniforms celestialUniforms = (MixinCelestialUniforms)(Object) new CelestialUniforms(this.sunPathRotation);
 
-        pipeline.renderPostShadows(outImgs, par2, buffers, celestialUniforms);
+        pipeline.renderPostShadows(outImgs, playerCamera, buffers, celestialUniforms);
 
         prof.pop();
     }

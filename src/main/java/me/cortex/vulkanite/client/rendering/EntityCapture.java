@@ -44,7 +44,8 @@ public class EntityCapture {
 
         //ImmediateState.renderWithExtendedVertexFormat = true;
         for (var entity : world.getEntities()) {
-            lra.invokeRenderEntity(entity, 0,0,0, delta, stack, capture);
+            // TODO
+            //lra.invokeRenderEntity(entity, 0,0,0, delta, stack, capture);
         }
         //ImmediateState.renderWithExtendedVertexFormat = false;
 
