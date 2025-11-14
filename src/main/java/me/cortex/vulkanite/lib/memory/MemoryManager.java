@@ -8,6 +8,7 @@ import me.cortex.vulkanite.client.Vulkanite;
 
 import me.cortex.vulkanite.lib.base.VRef;
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.opengl.GL46C;
 import org.lwjgl.util.vma.VmaAllocationCreateInfo;
 import org.lwjgl.vulkan.*;
 

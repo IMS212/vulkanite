@@ -23,6 +23,7 @@ loom {
             runDir("run")
             programArg("--renderDebugLabels")
             environmentVariable("__GLX_VENDOR_LIBRARY_NAME", "mesa")
+            environmentVariable("ZINK_DEBUG", "validation,sync,compact,noreorder,gpl,norp,map,flushsync,noshobj,optimal_keys,noopt,nobgc,mem,nopc,msaaopt,rploads,nogeneral")
             environmentVariable("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
             environmentVariable("LIBGL_KOPPER_DRI2", "1")
             environmentVariable("MESA_LOADER_DRIVER_OVERRIDE", "zink")
