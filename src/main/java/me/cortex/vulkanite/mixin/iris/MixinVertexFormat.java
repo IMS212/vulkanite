@@ -20,10 +20,9 @@ public abstract class MixinVertexFormat {
     @Shadow @Final public static VertexFormat ENTITY;
 
     @Redirect(method = "<clinit>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexFormatElement;register(IILcom/mojang/blaze3d/vertex/VertexFormatElement$Type;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage;I)Lcom/mojang/blaze3d/vertex/VertexFormatElement;"))
-    private static VertexFormatElement iris$a(int id, int index, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
-        return VertexFormatElement.register(id, index, type, usage, count);
+    private static VertexFormatElement iris$pad(int i, int j, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int k) {
+        return VertexFormatElement.register(i, j, type, usage, k == 3 ? 4 : k);
     }
-
     @Inject(method = "<clinit>", at = @At("RETURN"))
     private static void iris$f(CallbackInfo ci) {
         debug(ENTITY);

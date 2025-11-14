@@ -16,6 +16,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.util.Tuple;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -36,7 +38,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 public class EntityCapture {
-    private final VertexCaptureProvider capture = new VertexCaptureProvider();
+    private final VertexCaptureProvider capture = new VertexCaptureProvider(new ByteBufferBuilder(0), new LinkedHashMap<>());
+    private final SubmitNodeStorage storage = new SubmitNodeStorage();
+    private final FeatureRenderDispatcher featureRenderDispatcher = new FeatureRenderDispatcher(
+            storage, Minecraft.getInstance().getBlockRenderer(), capture, Minecraft.getInstance().getAtlasManager(),
+            Minecraft.getInstance().renderBuffers().outlineBufferSource(), capture, Minecraft.getInstance().font);
+
 
     //TODO: dont pass camera position of 0,0,0 in due to loss of precision
     public List<Tuple<RenderType, MeshData>> capture(float delta, ClientLevel world) {
@@ -44,15 +51,24 @@ public class EntityCapture {
 
         PoseStack stack = new PoseStack();
 
+        double cameraX = Minecraft.getInstance().gameRenderer.getMainCamera().position().x;
+        double cameraY = Minecraft.getInstance().gameRenderer.getMainCamera().position().y;
+        double cameraZ = Minecraft.getInstance().gameRenderer.getMainCamera().position().z;
+
         //ImmediateState.renderWithExtendedVertexFormat = true;
         for (var entity : world.entitiesForRendering()) {
-            // TODO
-            //lra.invokeRenderEntity(entity, 0,0,0, delta, stack, capture);
+            EntityRenderState entityRenderState = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, delta);
+            Minecraft.getInstance().getEntityRenderDispatcher().submit(entityRenderState,
+                    Minecraft.getInstance().gameRenderer.getLevelRenderState().cameraRenderState, entityRenderState.x, entityRenderState.y, entityRenderState.z, stack, storage);
         }
         //ImmediateState.renderWithExtendedVertexFormat = false;
 
+        featureRenderDispatcher.renderAllFeatures();
+
         //Note the lifetime of the buffer data is till the next call of render
         var buffers = capture.end();
+        storage.endFrame();
+
         if (buffers.isEmpty()) {
             return null;
         }
@@ -60,9 +76,13 @@ public class EntityCapture {
     }
 
 
-    private static class VertexCaptureProvider implements MultiBufferSource {
+    private static class VertexCaptureProvider extends MultiBufferSource.BufferSource {
         private final Map<RenderType, ByteBufferBuilder> storageMap = new HashMap<>();
         private final Map<RenderType, List<BufferBuilder>> builderMap = new HashMap<>();
+
+        protected VertexCaptureProvider(ByteBufferBuilder byteBufferBuilder, SequencedMap<RenderType, ByteBufferBuilder> sequencedMap) {
+            super(byteBufferBuilder, sequencedMap);
+        }
 
         @Override
         public VertexConsumer getBuffer(RenderType layer) {
