@@ -3,6 +3,7 @@ package me.cortex.vulkanite.acceleration;
 //TLAS manager, ingests blas build requests and manages builds and syncs the tlas
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -14,11 +15,9 @@ import me.cortex.vulkanite.lib.descriptors.*;
 import me.cortex.vulkanite.lib.memory.VAccelerationStructure;
 import me.cortex.vulkanite.lib.memory.VBuffer;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Tuple;
 import org.joml.Matrix4x3f;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.*;
@@ -38,7 +37,7 @@ public class AccelerationTLASManager {
     private final TLASSectionManager buildDataManager = new TLASSectionManager();
     private final VContext context;
     private final int queue;
-    private List<Pair<RenderLayer, BuiltBuffer>> entityData;
+    private List<Tuple<RenderType, MeshData>> entityData;
 
     public AccelerationTLASManager(VContext context, int queue) {
         this.context = context;
@@ -69,7 +68,7 @@ public class AccelerationTLASManager {
         }
     }
 
-    public void setEntityData(List<Pair<RenderLayer, BuiltBuffer>> data) {
+    public void setEntityData(List<Tuple<RenderType, MeshData>> data) {
         this.entityData = data;
     }
 
@@ -113,8 +112,8 @@ public class AccelerationTLASManager {
 
             // getInstanceBuffer also builds / updates the geometry desc set
             var rets = buildDataManager.getInstanceBuffer();
-            var instanceBuffer = rets.getLeft();
-            int numInstances = rets.getRight();
+            var instanceBuffer = rets.getA();
+            int numInstances = rets.getB();
 
             for (var holderRef : buildDataManager.activeSections.values()) {
                 // Let the cmdbuf manage the lifetime of the holder & desc set entry
@@ -349,7 +348,7 @@ public class AccelerationTLASManager {
             ephemeralInstances.add(newASI);
         }
 
-        public Pair<VRef<VBuffer>, Integer> getInstanceBuffer() {
+        public Tuple<VRef<VBuffer>, Integer> getInstanceBuffer() {
             int count = this.count + ephemeralInstances.size();
 
             long size = VkAccelerationStructureInstanceKHR.SIZEOF * (long) count;
@@ -381,7 +380,7 @@ public class AccelerationTLASManager {
             data.get().unmap();
             data.get().flush();
 
-            return new Pair<>(data, count);
+            return new Tuple<>(data, count);
         }
     }
 
@@ -389,7 +388,7 @@ public class AccelerationTLASManager {
         private final TlasPointerArena arena = new TlasPointerArena(30000);
         private final ConcurrentLinkedDeque<AccelerationBlasBuilder.BLASBuildResult> sectionUpdates = new ConcurrentLinkedDeque<>();
         private final ConcurrentLinkedDeque<RenderSection> sectionRemovals = new ConcurrentLinkedDeque<>();
-        private final Map<ChunkSectionPos, VRef<Holder>> activeSections = new HashMap<>();
+        private final Map<SectionPos, VRef<Holder>> activeSections = new HashMap<>();
         private final ArrayList<DescriptorUpdateJob> descriptorUpdateJobs = new ArrayList<>();
         private VRef<VDescriptorSetLayout> geometryBufferSetLayout;
         private VRef<VDescriptorSet> geometryBufferDescSet = null;
@@ -431,7 +430,7 @@ public class AccelerationTLASManager {
         }
 
         @Override
-        public Pair<VRef<VBuffer>, Integer> getInstanceBuffer() {
+        public Tuple<VRef<VBuffer>, Integer> getInstanceBuffer() {
             HashSet<RenderSection> removals = new HashSet<>();
             {
                 RenderSection section;
@@ -441,7 +440,7 @@ public class AccelerationTLASManager {
             }
 
             // Filter updates to only the latest
-            HashMap<ChunkSectionPos, AccelerationBlasBuilder.BLASBuildResult> updates = new HashMap<>();
+            HashMap<SectionPos, AccelerationBlasBuilder.BLASBuildResult> updates = new HashMap<>();
             {
                 AccelerationBlasBuilder.BLASBuildResult result;
                 while ((result = sectionUpdates.poll()) != null) {

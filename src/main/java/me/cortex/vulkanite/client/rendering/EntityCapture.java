@@ -11,16 +11,12 @@ import me.cortex.vulkanite.lib.other.sync.VFence;
 import net.irisshaders.iris.layer.OuterWrappedRenderType;
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Pair;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Tuple;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.*;
@@ -33,17 +29,23 @@ import static org.lwjgl.vulkan.KHRAccelerationStructure.VK_ACCELERATION_STRUCTUR
 import static org.lwjgl.vulkan.KHRBufferDeviceAddress.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT_KHR;
 import static org.lwjgl.vulkan.VK10.*;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 public class EntityCapture {
     private final VertexCaptureProvider capture = new VertexCaptureProvider();
 
     //TODO: dont pass camera position of 0,0,0 in due to loss of precision
-    public List<Pair<RenderLayer, BuiltBuffer>> capture(float delta, ClientWorld world) {
-        LevelRendererAccessor lra = (LevelRendererAccessor) MinecraftClient.getInstance().worldRenderer;
+    public List<Tuple<RenderType, MeshData>> capture(float delta, ClientLevel world) {
+        LevelRendererAccessor lra = (LevelRendererAccessor) Minecraft.getInstance().levelRenderer;
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         //ImmediateState.renderWithExtendedVertexFormat = true;
-        for (var entity : world.getEntities()) {
+        for (var entity : world.entitiesForRendering()) {
             // TODO
             //lra.invokeRenderEntity(entity, 0,0,0, delta, stack, capture);
         }
@@ -58,39 +60,39 @@ public class EntityCapture {
     }
 
 
-    private static class VertexCaptureProvider implements VertexConsumerProvider {
-        private final Map<RenderLayer, BufferAllocator> storageMap = new HashMap<>();
-        private final Map<RenderLayer, List<BufferBuilder>> builderMap = new HashMap<>();
+    private static class VertexCaptureProvider implements MultiBufferSource {
+        private final Map<RenderType, ByteBufferBuilder> storageMap = new HashMap<>();
+        private final Map<RenderType, List<BufferBuilder>> builderMap = new HashMap<>();
 
         @Override
-        public VertexConsumer getBuffer(RenderLayer layer) {
-            BufferAllocator allocator = storageMap.computeIfAbsent(layer, (builder)-> {
-                return new BufferAllocator(420);
+        public VertexConsumer getBuffer(RenderType layer) {
+            ByteBufferBuilder allocator = storageMap.computeIfAbsent(layer, (builder)-> {
+                return new ByteBufferBuilder(420);
             });
 
-            BufferBuilder builder = new BufferBuilder(allocator, layer.getDrawMode(), layer.getVertexFormat());
+            BufferBuilder builder = new BufferBuilder(allocator, layer.mode(), layer.format());
             builderMap.computeIfAbsent(layer, (k) -> new ArrayList<>()).add(builder);
             return builder;
         }
 
-        public List<Pair<RenderLayer, BuiltBuffer>> end() {
-            List<Pair<RenderLayer, BuiltBuffer>> buffers = new ArrayList<>();
+        public List<Tuple<RenderType, MeshData>> end() {
+            List<Tuple<RenderType, MeshData>> buffers = new ArrayList<>();
             builderMap.forEach((layer,allocator)->{
                 for (BufferBuilder buffer : allocator) {
-                    var builtBuffer = buffer.endNullable();
+                    var builtBuffer = buffer.build();
                     if (builtBuffer == null) {
                         continue;//Dont add empty buffers
                     }
                     //TODO: Doesnt support terrian vertex format yet, requires a second blas so that the instance offset can be the same
                     // as terrain instance offset
-                    if (builtBuffer.getDrawParameters().format().equals(IrisVertexFormats.TERRAIN)) {
+                    if (builtBuffer.drawState().format().equals(IrisVertexFormats.TERRAIN)) {
                         System.out.println("Skipping block entities (TERRAIN format)");
                         return;
                     }
 
                     // TODO: Support anything other than ENTITY
-                    if (!builtBuffer.getDrawParameters().format().equals(IrisVertexFormats.ENTITY)) {
-                        System.out.println("Skipping non-Entity format: " + builtBuffer.getDrawParameters().format().toString());
+                    if (!builtBuffer.drawState().format().equals(IrisVertexFormats.ENTITY)) {
+                        System.out.println("Skipping non-Entity format: " + builtBuffer.drawState().format().toString());
                         return;
                     }
 
@@ -106,7 +108,7 @@ public class EntityCapture {
 //                        return;
 //                    }
 
-                    buffers.add(new Pair<>(layer, builtBuffer));
+                    buffers.add(new Tuple<>(layer, builtBuffer));
                 }
                 allocator.clear();
             });

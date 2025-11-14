@@ -35,12 +35,11 @@ import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.CommonUniforms;
 import net.irisshaders.iris.uniforms.SystemTimeUniforms;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.profiler.Profiler;
-import net.minecraft.util.profiler.Profilers;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.profiling.Profiler;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
@@ -114,17 +113,17 @@ public class VulkanPipeline {
                 this.irisRenderTargetViews[i] = new SharedImageViewTracker(ctx, null);
             }
             this.blockAtlasView = new SharedImageViewTracker(ctx, () -> {
-                AbstractTexture blockAtlas = MinecraftClient.getInstance().getTextureManager().getTexture(Identifier.of("minecraft", "textures/atlas/blocks.png"));
+                AbstractTexture blockAtlas = Minecraft.getInstance().getTextureManager().getTexture(ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"));
                 return ((IVGImage) blockAtlas).getVGImage();
             });
             this.blockAtlasNormalView = new SharedImageViewTracker(ctx, () -> {
-                AbstractTexture blockAtlas = MinecraftClient.getInstance().getTextureManager().getTexture(Identifier.of("minecraft", "textures/atlas/blocks.png"));
-                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(blockAtlas.getGlTexture().iris$getGlId());//((TextureAtlasExtension)blockAtlas).getPBRHolder()
+                AbstractTexture blockAtlas = Minecraft.getInstance().getTextureManager().getTexture(ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"));
+                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(blockAtlas.getTexture().iris$getGlId());//((TextureAtlasExtension)blockAtlas).getPBRHolder()
                 return ((IVGImage) holder.normalTexture()).getVGImage();
             });
             this.blockAtlasSpecularView = new SharedImageViewTracker(ctx, () -> {
-                AbstractTexture blockAtlas = MinecraftClient.getInstance().getTextureManager().getTexture(Identifier.of("minecraft", "textures/atlas/blocks.png"));
-                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(blockAtlas.getGlTexture().iris$getGlId());//((TextureAtlasExtension)blockAtlas).getPBRHolder()
+                AbstractTexture blockAtlas = Minecraft.getInstance().getTextureManager().getTexture(ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"));
+                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(blockAtlas.getTexture().iris$getGlId());//((TextureAtlasExtension)blockAtlas).getPBRHolder()
                 return ((IVGImage) holder.specularTexture()).getVGImage();
             });
             this.placeholderSpecular = ctx.memory.createImage2D(4, 4, 1, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
@@ -263,13 +262,13 @@ public class VulkanPipeline {
 
     private final EntityCapture capture = new EntityCapture();
     private void captureEntities() {
-        accelerationManager.setEntityData(supportsEntities?capture.capture(CapturedRenderingState.INSTANCE.getTickDelta(), MinecraftClient.getInstance().world):null);
+        accelerationManager.setEntityData(supportsEntities?capture.capture(CapturedRenderingState.INSTANCE.getTickDelta(), Minecraft.getInstance().level):null);
     }
 
     public void renderPostShadows(List<VRef<VGImage>> vgOutImgs, Camera camera, ShaderStorageBuffer[] ssbos, MixinCelestialUniforms celestialUniforms) {
-        var prof = Profilers.get();
+        var prof = Profiler.get();
 
-        if (GLFW.glfwGetKey(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_BACKSLASH) == GLFW.GLFW_PRESS) {
+        if (GLFW.glfwGetKey(Minecraft.getInstance().getWindow().handle(), GLFW.GLFW_KEY_BACKSLASH) == GLFW.GLFW_PRESS) {
 
         }
         for (int i = 0; i < 15; i++) {
@@ -329,7 +328,7 @@ public class VulkanPipeline {
                 Matrix4f invViewMatrix = new Matrix4f();
 
                 CapturedRenderingState.INSTANCE.getGbufferProjection().invert(invProjMatrix);
-                new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView()).translate(camera.getPos().toVector3f().negate()).invert(invViewMatrix);
+                new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView()).translate(camera.getPosition().toVector3f().negate()).invert(invViewMatrix);
 
                 invProjMatrix.transformProject(-1, -1, 0, 1, tmpv3).get(bb);
                 invProjMatrix.transformProject(+1, -1, 0, 1, tmpv3).get(4*Float.BYTES, bb);

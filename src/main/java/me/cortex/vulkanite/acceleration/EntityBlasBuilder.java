@@ -1,5 +1,6 @@
 package me.cortex.vulkanite.acceleration;
 
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import me.cortex.vulkanite.compat.IVGImage;
 import me.cortex.vulkanite.lib.base.VContext;
@@ -9,13 +10,10 @@ import me.cortex.vulkanite.lib.memory.VAccelerationStructure;
 import me.cortex.vulkanite.lib.memory.VBuffer;
 import me.cortex.vulkanite.lib.other.VUtil;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.util.Pair;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.util.Tuple;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.*;
@@ -88,9 +86,9 @@ public class EntityBlasBuilder {
         return structure;
     }
 
-    List<BLASResult> buildBlas(List<Pair<RenderLayer, BuiltBuffer>> renders, VCmdBuff cmd) {
+    List<BLASResult> buildBlas(List<Tuple<RenderType, MeshData>> renders, VCmdBuff cmd) {
         long combined_size = 0;
-        TextureManager textureManager = MinecraftClient.getInstance().getTextureManager();
+        TextureManager textureManager = Minecraft.getInstance().getTextureManager();
         for (var type : renders) {
 //            if (((RenderLayer.MultiPhase) type.getLeft()).phases.texture instanceof RenderPhase.Textures) {
 //                throw new IllegalStateException("Multi texture not supported");
@@ -101,10 +99,10 @@ public class EntityBlasBuilder {
 //            if (vkImage == null) {
 //                throw new IllegalStateException("Vulkan texture not created for render layer " + type.getLeft());
 //            }
-            if (!type.getRight().getDrawParameters().format().equals(IrisVertexFormats.ENTITY)) {
+            if (!type.getB().drawState().format().equals(IrisVertexFormats.ENTITY)) {
                 throw new IllegalStateException("Unknown vertex format used");
             }
-            combined_size += type.getRight().getBuffer().remaining() + 256;//Add just some buffer so we can do alignment etc
+            combined_size += type.getB().vertexBuffer().remaining() + 256;//Add just some buffer so we can do alignment etc
         }
         //Each render layer gets its own geometry entry in the blas
 
@@ -125,11 +123,11 @@ public class EntityBlasBuilder {
         List<Long> offsets = new ArrayList<>();
         for (var pair : renders) {
             offset = VUtil.alignUp(offset, 128);
-            MemoryUtil.memCopy(MemoryUtil.memAddress(pair.getRight().getBuffer()), ptr + offset, pair.getRight().getBuffer().remaining());
-            infos.add(new BuildInfo(pair.getRight().getDrawParameters().format(), pair.getRight().getDrawParameters().indexCount() / 6, geometryBuffer.get().deviceAddress() + offset));
+            MemoryUtil.memCopy(MemoryUtil.memAddress(pair.getB().vertexBuffer()), ptr + offset, pair.getB().vertexBuffer().remaining());
+            infos.add(new BuildInfo(pair.getB().drawState().format(), pair.getB().drawState().indexCount() / 6, geometryBuffer.get().deviceAddress() + offset));
             offsets.add(offset);
 
-            offset += pair.getRight().getBuffer().remaining();
+            offset += pair.getB().vertexBuffer().remaining();
         }
         cmd.addBufferRef(geometryBufferStaging);
         geometryBufferStaging.get().unmap();

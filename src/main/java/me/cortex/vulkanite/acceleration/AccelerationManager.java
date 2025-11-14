@@ -10,11 +10,9 @@ import me.cortex.vulkanite.lib.memory.VBuffer;
 import me.cortex.vulkanite.lib.other.sync.VSemaphore;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.util.Pair;
-
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Tuple;
+import com.mojang.blaze3d.vertex.MeshData;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -38,7 +36,7 @@ public class AccelerationManager {
     }
 
 
-    public void setEntityData(List<Pair<RenderLayer, BuiltBuffer>> data) {
+    public void setEntityData(List<Tuple<RenderType, MeshData>> data) {
         tlasManager.setEntityData(data);
     }
 

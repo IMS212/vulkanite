@@ -8,7 +8,7 @@ import me.cortex.vulkanite.lib.descriptors.VDescriptorPool;
 import me.cortex.vulkanite.lib.descriptors.VDescriptorSetLayout;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.vulkan.*;
@@ -41,7 +41,7 @@ import static org.lwjgl.vulkan.VK12.VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_
 import static org.lwjgl.vulkan.VK12.VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
 
 public class Vulkanite {
-    public static final boolean IS_WINDOWS = Util.getOperatingSystem() == Util.OperatingSystem.WINDOWS;
+    public static final boolean IS_WINDOWS = Util.getPlatform() == Util.OS.WINDOWS;
 
     public static boolean IS_ENABLED = true;
     public static Vulkanite INSTANCE = new Vulkanite();

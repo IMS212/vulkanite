@@ -18,10 +18,9 @@ import net.irisshaders.iris.shaderpack.programs.ProgramSet;
 import net.irisshaders.iris.shaderpack.texture.TextureStage;
 import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.uniforms.CelestialUniforms;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.util.profiler.Profilers;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.util.profiling.Profiler;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -79,7 +78,7 @@ public class MixinIrisRenderingPipeline {
 
     @Inject(method = "renderShadows", at = @At("TAIL"))
     private void renderShadows(LevelRendererAccessor worldRenderer, Camera playerCamera, CameraRenderState renderState, CallbackInfo ci) {
-        var prof = Profilers.get();
+        var prof = Profiler.get();
         prof.push("vulkanite_render_shadows");
 
         ShaderStorageBuffer[] buffers = new ShaderStorageBuffer[0];
