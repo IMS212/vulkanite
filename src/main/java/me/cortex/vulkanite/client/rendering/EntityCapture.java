@@ -8,9 +8,7 @@ import me.cortex.vulkanite.lib.memory.VAccelerationStructure;
 import me.cortex.vulkanite.lib.memory.VBuffer;
 import me.cortex.vulkanite.lib.other.VUtil;
 import me.cortex.vulkanite.lib.other.sync.VFence;
-import net.irisshaders.iris.layer.OuterWrappedRenderType;
-import net.irisshaders.iris.mixin.LevelRendererAccessor;
-import net.irisshaders.iris.vertices.IrisVertexFormats;
+import net.irisshaders.aperture.vertex.CustomVertexFormats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
@@ -47,8 +45,6 @@ public class EntityCapture {
 
     //TODO: dont pass camera position of 0,0,0 in due to loss of precision
     public List<Tuple<RenderType, MeshData>> capture(float delta, ClientLevel world) {
-        LevelRendererAccessor lra = (LevelRendererAccessor) Minecraft.getInstance().levelRenderer;
-
         PoseStack stack = new PoseStack();
 
         double cameraX = Minecraft.getInstance().gameRenderer.getMainCamera().position().x;
@@ -105,13 +101,13 @@ public class EntityCapture {
                     }
                     //TODO: Doesnt support terrian vertex format yet, requires a second blas so that the instance offset can be the same
                     // as terrain instance offset
-                    if (builtBuffer.drawState().format().equals(IrisVertexFormats.TERRAIN)) {
+                    if (builtBuffer.drawState().format().equals(CustomVertexFormats.TERRAIN)) {
                         System.out.println("Skipping block entities (TERRAIN format)");
                         return;
                     }
 
                     // TODO: Support anything other than ENTITY
-                    if (!builtBuffer.drawState().format().equals(IrisVertexFormats.ENTITY)) {
+                    if (!builtBuffer.drawState().format().equals(CustomVertexFormats.ENTITY)) {
                         System.out.println("Skipping non-Entity format: " + builtBuffer.drawState().format().toString());
                         return;
                     }

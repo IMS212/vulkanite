@@ -1,6 +1,7 @@
 package me.cortex.vulkanite.lib.other;
 
-import net.irisshaders.iris.gl.texture.InternalTextureFormat;
+
+import net.irisshaders.aperture.opengl.texture.InternalTextureFormat;
 
 import static org.lwjgl.opengl.GL11C.GL_RGB8;
 import static org.lwjgl.opengl.GL11C.GL_RGBA16;

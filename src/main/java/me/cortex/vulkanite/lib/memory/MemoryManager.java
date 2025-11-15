@@ -133,6 +133,7 @@ public class MemoryManager {
         public static void release(long memory) {
             synchronized (MEMORY_TO_HANDLES) {
                 var tracked = MEMORY_TO_HANDLES.get(memory);
+                if (tracked == null) return;
                 if (tracked.refCount <= 0) {
                     throw new IllegalStateException();
                 }
@@ -182,6 +183,40 @@ public class MemoryManager {
 
             int glId = glCreateBuffers();
             glNamedBufferStorageMemEXT(glId, size, memoryObject, alloc.ai.offset());
+            _CHECK_GL_ERROR_();
+            return VGBuffer.create(alloc, usage, glId);
+        }
+    }
+
+    public VRef<VGBuffer> createSharedBufferMapping(long size, int usage, int properties) {
+        try (var stack = stackPush()) {
+            var bufferCreateInfo = VkBufferCreateInfo
+                            .calloc(stack)
+                            .sType$Default()
+                            .size(size)
+                            .usage(usage)
+                            .sType$Default();
+
+            var allocationCreateInfo = VmaAllocationCreateInfo.calloc(stack)
+                    .flags(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT)
+                            .requiredFlags(properties);
+
+            var alloc = allocator.alloc(0, VkBufferCreateInfo
+                            .calloc(stack)
+                            .sType$Default()
+                            .size(size)
+                            .usage(usage),
+                    VmaAllocationCreateInfo.calloc(stack)
+                            .usage(VMA_MEMORY_USAGE_AUTO)
+                            .flags(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT)
+                            .requiredFlags(properties),
+                    16);
+
+           // int memoryObject = ExternalMemoryTracker.acquire(alloc, device, alloc.isDedicated());
+
+            int glId = glCreateBuffers();
+            GL46C.glNamedBufferStorage(glId, size, 0);
+            //glNamedBufferStorageMemEXT(glId, size, memoryObject, alloc.ai.offset());
             _CHECK_GL_ERROR_();
             return VGBuffer.create(alloc, usage, glId);
         }

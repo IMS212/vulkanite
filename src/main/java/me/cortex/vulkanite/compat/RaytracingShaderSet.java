@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.lwjgl.vulkan.KHRRayTracingPipeline.*;
+import static org.lwjgl.vulkan.VK10.VK_SHADER_STAGE_COMPUTE_BIT;
 
 public class RaytracingShaderSet {
     public final int maxDepth = 1;
@@ -20,12 +21,12 @@ public class RaytracingShaderSet {
 
     public RaytracingShaderSet(VContext ctx, RaytracingShaderSource source) {
         var shader = VShader.compileLoad(ctx, source.raygen, VK_SHADER_STAGE_RAYGEN_BIT_KHR);
-        this.raygen = shader.get().named();
+        this.raygen = shader.get().named(VK_SHADER_STAGE_RAYGEN_BIT_KHR);
 
         this.raymiss = new ShaderModule[source.raymiss.length];
         for (int i = 0; i < raymiss.length; i++) {
             shader = VShader.compileLoad(ctx, source.raymiss[i], VK_SHADER_STAGE_MISS_BIT_KHR);
-            this.raymiss[i] = shader.get().named();
+            this.raymiss[i] = shader.get().named(VK_SHADER_STAGE_MISS_BIT_KHR);
         }
 
         this.rayhits = new RayHit[source.rayhit.length];
@@ -35,19 +36,19 @@ public class RaytracingShaderSet {
             ShaderModule close = null;
             if (hit.close() != null) {
                 shader = VShader.compileLoad(ctx, hit.close(), VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR);
-                close = shader.get().named();
+                close = shader.get().named(VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR);
             }
 
             ShaderModule any = null;
             if (hit.any() != null) {
                 shader = VShader.compileLoad(ctx, hit.any(), VK_SHADER_STAGE_ANY_HIT_BIT_KHR);
-                any = shader.get().named();
+                any = shader.get().named(VK_SHADER_STAGE_ANY_HIT_BIT_KHR);
             }
 
             ShaderModule intersection = null;
             if (hit.intersection() != null) {
                 shader = VShader.compileLoad(ctx, hit.intersection(), VK_SHADER_STAGE_INTERSECTION_BIT_KHR);
-                intersection = shader.get().named();
+                intersection = shader.get().named(VK_SHADER_STAGE_INTERSECTION_BIT_KHR);
             }
 
             this.rayhits[i] = new RayHit(close, any, intersection);

@@ -9,7 +9,7 @@ import com.mojang.blaze3d.textures.TextureFormat;
 import me.cortex.vulkanite.client.Vulkanite;
 import me.cortex.vulkanite.compat.IVGImage;
 import me.cortex.vulkanite.lib.base.VRef;
-import net.irisshaders.iris.targets.backed.NativeImageBackedCustomTexture;
+import net.irisshaders.aperture.helpers.NativeImageBackedCustomTexture;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.spongepowered.asm.mixin.*;

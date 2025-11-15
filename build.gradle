@@ -43,6 +43,8 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+
+    mavenLocal()
 }
 
 dependencies {
@@ -58,12 +60,13 @@ dependencies {
     modImplementation(fabricApi.module("fabric-rendering-fluids-v1", project.fabric_version))
     modImplementation(fabricApi.module("fabric-renderer-api-v1", project.fabric_version))
     modImplementation(fabricApi.module("fabric-resource-loader-v0", project.fabric_version))
+    compileOnly("org.graalvm.truffle:truffle-api:25.0.0")
+    implementation("net.irisshaders:Slang-Java:1.0-SNAPSHOT")
 
+    compileOnly("org.graalvm.polyglot:polyglot:25.0.0")
+    compileOnly("org.graalvm.polyglot:js:25.0.0")
     modImplementation "maven.modrinth:sodium:VTidoe6U"
-    modImplementation "maven.modrinth:iris:r1MZ1Bpv"
-
-    modRuntimeOnly 'org.anarres:jcpp:1.4.14'
-    modRuntimeOnly 'io.github.douira:glsl-transformer:3.0.0-pre3'
+    modCompileOnly files("/home/ims/vulkanite/run/mods/aperture-fabric-0.0.1-beta.2-snapshot+mc1.21.10-local.jar")
 
     modRuntimeOnly 'net.java.dev.jna:jna:5.9.0'
 }
@@ -77,7 +80,7 @@ processResources {
     }
 }
 
-def targetJavaVersion = 21
+def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     // ensure that the encoding is set to UTF-8, no matter what the system default is
     // this fixes some edge cases with special characters not displaying correctly

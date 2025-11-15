@@ -18,26 +18,24 @@ import static org.lwjgl.vulkan.VK10.*;
 public class VShader extends VObject {
     private final VContext ctx;
     public final long module;
-    public final int stage;
     public final ShaderReflection reflection;
 
     public ShaderReflection getReflection() {
         return reflection;
     }
 
-    private VShader(VContext ctx, long module, int stage, ShaderReflection reflection) {
+    public VShader(VContext ctx, long module, ShaderReflection reflection) {
         this.ctx = ctx;
         this.module = module;
-        this.stage = stage;
         this.reflection = reflection;
     }
 
-    public ShaderModule named() {
-        return named("main");
+    public ShaderModule named(int stage) {
+        return named("main", stage);
     }
 
-    public ShaderModule named(String name) {
-        return new ShaderModule(new VRef<>(this), name);
+    public ShaderModule named(String name, int stage) {
+        return new ShaderModule(new VRef<>(this), name, stage);
     }
 
     public static VRef<VShader> compileLoad(VContext ctx, String source, int stage) {
@@ -51,7 +49,7 @@ public class VShader extends VObject {
                     .pCode(code);
             LongBuffer pShaderModule = stack.mallocLong(1);
             _CHECK_(vkCreateShaderModule(ctx.device, createInfo, null, pShaderModule));
-            return new VRef<>(new VShader(ctx, pShaderModule.get(0), stage, reflection));
+            return new VRef<>(new VShader(ctx, pShaderModule.get(0), reflection));
         }
     }
 

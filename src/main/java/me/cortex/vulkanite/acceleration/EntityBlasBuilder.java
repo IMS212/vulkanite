@@ -9,7 +9,7 @@ import me.cortex.vulkanite.lib.cmd.VCmdBuff;
 import me.cortex.vulkanite.lib.memory.VAccelerationStructure;
 import me.cortex.vulkanite.lib.memory.VBuffer;
 import me.cortex.vulkanite.lib.other.VUtil;
-import net.irisshaders.iris.vertices.IrisVertexFormats;
+import net.irisshaders.aperture.vertex.CustomVertexFormats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -99,7 +99,7 @@ public class EntityBlasBuilder {
 //            if (vkImage == null) {
 //                throw new IllegalStateException("Vulkan texture not created for render layer " + type.getLeft());
 //            }
-            if (!type.getB().drawState().format().equals(IrisVertexFormats.ENTITY)) {
+            if (!type.getB().drawState().format().equals(CustomVertexFormats.ENTITY)) {
                 throw new IllegalStateException("Unknown vertex format used");
             }
             combined_size += type.getB().vertexBuffer().remaining() + 256;//Add just some buffer so we can do alignment etc

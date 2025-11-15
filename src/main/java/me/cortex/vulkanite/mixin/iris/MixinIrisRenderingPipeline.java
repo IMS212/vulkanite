@@ -2,25 +2,22 @@ package me.cortex.vulkanite.mixin.iris;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap.Entry;
+import me.cortex.vulkanite.aperture.AperturePipelineAccess;
 import me.cortex.vulkanite.client.Vulkanite;
 import me.cortex.vulkanite.client.rendering.VulkanPipeline;
 import me.cortex.vulkanite.compat.*;
 import me.cortex.vulkanite.lib.base.VContext;
 import me.cortex.vulkanite.lib.base.VRef;
 import me.cortex.vulkanite.lib.memory.VGImage;
-import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer;
-import net.irisshaders.iris.gl.texture.TextureAccess;
-import net.irisshaders.iris.gl.buffer.ShaderStorageBufferHolder;
-import net.irisshaders.iris.mixin.LevelRendererAccessor;
-import net.irisshaders.iris.pipeline.CustomTextureManager;
-import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
-import net.irisshaders.iris.shaderpack.programs.ProgramSet;
-import net.irisshaders.iris.shaderpack.texture.TextureStage;
-import net.irisshaders.iris.targets.RenderTargets;
-import net.irisshaders.iris.uniforms.CelestialUniforms;
+import net.irisshaders.aperture.misc.NamespacedId;
+import net.irisshaders.aperture.pack.AperturePack;
+import net.irisshaders.aperture.pack.AperturePipeline;
+import net.irisshaders.aperture.pack.uniform.WorldState;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.util.profiling.Profiler;
+import org.graalvm.polyglot.Source;
+import org.joml.Vector4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,83 +27,37 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-@Mixin(value = IrisRenderingPipeline.class, remap = false)
-public class MixinIrisRenderingPipeline {
-  
-    @Shadow @Final private RenderTargets renderTargets;
-    @Shadow @Final private CustomTextureManager customTextureManager;
-    @Shadow private ShaderStorageBufferHolder shaderStorageBufferHolder;
+@Mixin(value = AperturePipeline.class, remap = false)
+public class MixinIrisRenderingPipeline implements AperturePipelineAccess {
 
-    @Shadow @Final private float sunPathRotation;
     @Unique private RaytracingShaderSet[] rtShaderPasses = null;
     @Unique private VContext ctx;
     @Unique private VulkanPipeline pipeline;
 
     @Unique
     private List<VRef<VGImage>> getCustomTextures() {
-        Object2ObjectMap<String, TextureAccess> texturesBinary = customTextureManager.getIrisCustomTextures();
-        Object2ObjectMap<String, TextureAccess> texturesPNGs = customTextureManager.getCustomTextureIdMap(TextureStage.GBUFFERS_AND_SHADOW);
-
-        List<Entry<String, TextureAccess>> entryList = new ArrayList<>();
-        entryList.addAll(texturesBinary.object2ObjectEntrySet());
-        entryList.addAll(texturesPNGs.object2ObjectEntrySet());
-
-        entryList.sort(Comparator.comparing(Entry::getKey));
-
-        return entryList.stream()
-                .map(entry -> ((IVGImage) entry.getValue()).getVGImage())
-                .toList();
+        return List.of();
     }
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void injectRTShader(ProgramSet set, CallbackInfo ci) {
+    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;getMillis()J"))
+    private void injectRTShader(AperturePack pack, Path root, Source jsSource, NamespacedId dimension, CallbackInfo ci) {
         ctx = Vulkanite.INSTANCE.getCtx();
-        var passes = ((IGetRaytracingSource)set).getRaytracingSource();
-        if (passes != null) {
-            rtShaderPasses = new RaytracingShaderSet[passes.length];
-            for (int i = 0; i < passes.length; i++) {
-                rtShaderPasses[i] = new RaytracingShaderSet(ctx, passes[i]);
-            }
-        }
-        // Still create this, later down the line we might add Vulkan compute pipelines or mesh shading, etc.
-        pipeline = new VulkanPipeline(ctx, Vulkanite.INSTANCE.getAccelerationManager(), rtShaderPasses, set.getPack().getBufferObjects().keySet().toArray(new int[0]), getCustomTextures());
+
+        pipeline = new VulkanPipeline(ctx, Vulkanite.INSTANCE.getAccelerationManager());
     }
 
-    @Inject(method = "renderShadows", at = @At("TAIL"))
-    private void renderShadows(LevelRendererAccessor worldRenderer, Camera playerCamera, CameraRenderState renderState, CallbackInfo ci) {
-        var prof = Profiler.get();
-        prof.push("vulkanite_render_shadows");
-
-        ShaderStorageBuffer[] buffers = new ShaderStorageBuffer[0];
-
-        if(shaderStorageBufferHolder != null) {
-            buffers = ((ShaderStorageBufferHolderAccessor)shaderStorageBufferHolder).getBuffers();
-        }
-
-        List<VRef<VGImage>> outImgs = new ArrayList<>();
-        for (int i = 0; i < renderTargets.getRenderTargetCount(); i++) {
-            outImgs.add(((IRenderTargetVkGetter)renderTargets.getOrCreate(i)).getMain());
-        }
-
-        MixinCelestialUniforms celestialUniforms = (MixinCelestialUniforms)(Object) new CelestialUniforms(this.sunPathRotation);
-
-        pipeline.renderPostShadows(outImgs, playerCamera, buffers, celestialUniforms);
-
-        prof.pop();
+    @Inject(method = "startFrame", at = @At("HEAD"))
+    private void iris$start(WorldState state, Vector4fc fogColor, CallbackInfoReturnable<Boolean> cir) {
+        pipeline.newFrame();
     }
 
-    @Inject(method = "shouldDisableVanillaEntityShadows", at = @At("HEAD"), cancellable = true)
-    private void shouldDisableVanillaEntityShadows(CallbackInfoReturnable<Boolean> ci) {
-        if (pipeline != null) {
-            ci.setReturnValue(true);
-        }
-    }
 
-    @Inject(method = "destroyShaders", at = @At("TAIL"))
+    @Inject(method = "close", at = @At("TAIL"))
     private void destory(CallbackInfo ci) {
         if (ctx == null) return;
 
@@ -117,5 +68,10 @@ public class MixinIrisRenderingPipeline {
 
         // Force a GC, collect all dangling resources
         System.gc();
+    }
+
+    @Override
+    public VulkanPipeline getPipeline() {
+        return pipeline;
     }
 }

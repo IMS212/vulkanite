@@ -18,6 +18,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -108,7 +109,7 @@ public class CommandManager {
                     .semaphoreCount(1)
                     .pValues(stack.longs(execution));
 
-            _CHECK_(vkWaitSemaphores(device, waitInfo, -1));
+            _CHECK_(vkWaitSemaphores(device, waitInfo, TimeUnit.MILLISECONDS.toNanos(50)));
         }
 
         waitQueue.updateCompletedTimestamp(execution);

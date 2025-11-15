@@ -5,19 +5,13 @@
   "plugin": "me.cortex.vulkanite.mixin.CustomMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "iris.MixinCelestialUniforms",
-    "iris.MixinCommonUniforms",
     "iris.MixinFormatAnalyzer",
-    "iris.MixinGlResource",
-    "iris.MixinGlTexture",
     "iris.MixinNativeImageBackedTexture",
     "iris.MixinIrisRenderingPipeline",
-    "iris.MixinPackRenderTargetDirectives",
     "iris.MixinPBRAtlasTexture",
-    "iris.MixinProgramSet",
+    "iris.MixinPersistentBufferObject",
+    "iris.MixinTextureWrapper",
     "iris.MixinRenderTarget",
-    "iris.MixinShaderPackSourceNames",
-    "iris.MixinStandardMacros",
     "iris.MixinVertexFormat",
     "minecraft.MixinAbstractTexture",
     "minecraft.MixinMinecraftClient",
@@ -38,8 +32,6 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "iris.MixinShaderStorageBuffer",
-    "iris.MixinShaderStorageBufferHolder",
-    "iris.ShaderStorageBufferHolderAccessor"
+    "iris.MixinShaderStorageBuffer"
   ]
 }

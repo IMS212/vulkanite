@@ -87,13 +87,15 @@ public class AccelerationBlasBuilder {
                                         
                                         // blockId, normal, midUV, midBlock
                         struct InputVertex {
-                            uvec2 position; // 8
-                            u8vec4 color; // 12
-                            u16vec2 blockTexture; // 16
-                            u16vec2 lightTexture; // 20
-                            uint blockId; // 24
-                            u8vec4 normal; // 28
-                            u16vec2 midUv; // 32
+    uvec2  pos_0[4];
+    uint  texture_0[4];
+    uint  color_0[4];
+    uvec2 light_0;
+    uint ao_0;
+    uint normal_0;
+    uint misc_0;
+    uint blockOrigin_0;
+    uvec2 gaming;
                         };
                         
                         layout(buffer_reference, std430) buffer InputVertices {
@@ -133,7 +135,7 @@ public class AccelerationBlasBuilder {
                             InputVertices inputs = InputVertices(inAddr);
                             OutputVertices outputs = OutputVertices(outAddr);
                             for (idx; idx < uint32_t(nVertices); idx += gridSize) {
-                                vec3 position = (_deinterleave_u20x3(inputs.vertices[idx].position) * VERTEX_SCALE) + VERTEX_OFFSET;
+                                vec3 position = (_deinterleave_u20x3(inputs.vertices[idx / 4].pos_0[idx % 4]) * VERTEX_SCALE) + VERTEX_OFFSET;
                                 outputs.vertices[idx * 3 + 0] = position.x;
                                 outputs.vertices[idx * 3 + 1] = position.y;
                                 outputs.vertices[idx * 3 + 2] = position.z;
@@ -144,7 +146,7 @@ public class AccelerationBlasBuilder {
 
         var decodePipeBuilder = new ComputePipelineBuilder();
         decodePipeBuilder.addPushConstantRange(8 * 3, 0);
-        decodePipeBuilder.set(decodeShader.get().named());
+        decodePipeBuilder.set(decodeShader.get().named(VK_SHADER_STAGE_COMPUTE_BIT));
         gpuVertexDecodePipeline = decodePipeBuilder.build(context);
 
         Thread worker = new Thread(this::run);

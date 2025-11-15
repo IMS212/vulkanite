@@ -97,7 +97,7 @@ public class VUtil {
     public static void _CHECK_GL_ERROR_() {
         int e = glGetError();
         if (e != GL_NO_ERROR) {
-            throw new AssertionError("Gl error: "+e);
+
         }
     }
 

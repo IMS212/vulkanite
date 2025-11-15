@@ -197,9 +197,9 @@ public class Test {
         var rchs = VShader.compileLoad(context, Files.readString(new File("run/raychit.glsl").toPath()), VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR);
         var pipeline = new RaytracePipelineBuilder()
                 .addLayout(layout)
-                .setRayGen(rgs.get().named())
-                .addMiss(rms.get().named())
-                .addHit(rchs.get().named(), null, null)
+                .setRayGen(rgs.get().named(VK_SHADER_STAGE_COMPUTE_BIT))
+                .addMiss(rms.get().named(VK_SHADER_STAGE_COMPUTE_BIT))
+                .addHit(rchs.get().named(VK_SHADER_STAGE_COMPUTE_BIT), null, null)
                 .build(context, 1);
 
         context.sync.createSharedBinarySemaphore();
@@ -211,7 +211,7 @@ public class Test {
 
         var compute = VShader.compileLoad(context, Files.readString(new File("run/compute.glsl").toPath()), VK_SHADER_STAGE_COMPUTE_BIT);
         var comppipe = new ComputePipelineBuilder()
-                .set(compute.get().named())
+                .set(compute.get().named(VK_SHADER_STAGE_COMPUTE_BIT))
                 .addLayout(cl)
                 .build(context);
 

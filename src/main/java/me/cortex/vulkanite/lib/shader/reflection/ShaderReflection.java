@@ -18,8 +18,8 @@ import static org.lwjgl.vulkan.VK12.*;
 
 public class ShaderReflection {
     public record Binding(String name, int binding, int descriptorType, int arraySize, boolean runtimeSized) {}
-    public record Set(ArrayList<Binding> bindings) {
-        public Set(ArrayList<Binding> bindings) {
+    public record Set(List<Binding> bindings) {
+        public Set(List<Binding> bindings) {
             // Sort by binding
             this.bindings = bindings;
             this.bindings.sort((a, b) -> Integer.compare(a.binding, b.binding));

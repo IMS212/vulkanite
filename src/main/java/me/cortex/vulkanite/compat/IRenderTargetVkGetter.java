@@ -5,5 +5,4 @@ import me.cortex.vulkanite.lib.memory.VGImage;
 
 public interface IRenderTargetVkGetter {
     VRef<VGImage> getMain();
-    VRef<VGImage> getAlt();
 }
